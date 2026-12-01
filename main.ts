@@ -2,7 +2,7 @@
 // writes one original single-sentence git commit message explaining why
 // production broke on Monday morning to /output/entry.txt.
 // Deterministic, no network, no randomness, Node stdlib only.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { strict as assert } from "node:assert";
 
@@ -22,4 +22,11 @@ assert.ok(line.trim().length > 0, "entry.txt gate requires non-whitespace text")
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), line + "\n", "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, line + "\n", "utf8");
+
+// Read the file back and verify it holds exactly the entry line: a
+// silent short write or a stray character would otherwise go unnoticed.
+const written = readFileSync(outPath, "utf8");
+assert.equal(written, line + "\n", "entry.txt does not round-trip the entry line");
+console.error(`wrote ${line.length}-character entry to ${outPath}`);
